@@ -1,13 +1,16 @@
 
-const CACHE_NAME = "timekeeper-v2";
+
+const CACHE_NAME = "timekeeper-v3";
 
 const APP_FILES = [
-  "./timekeeper-pomodoro.html",
+  "./",
+  "./index.html",
   "./manifest.json",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/apple-touch-icon.png"
 ];
+
 
 // Install: save the app files
 self.addEventListener("install", (event) => {

@@ -3,7 +3,7 @@
   "name": "TIMEKEEPER",
   "short_name": "TIMEKEEPER",
   "description": "A cosmic Pomodoro timer",
-  "start_url": "./timekeeper-pomodoro.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#080b12",
