@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#080b12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TIMEKEEPER — Time Stone Pomodoro</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+:root{--gold:#ff9b42;--gold2:#ffd18b;--green:#69e5a2;--bg:#080b0d;--muted:#9ca7a4}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:#f4eee5;font-family:Inter,system-ui,sans-serif;background:radial-gradient(ellipse at 50% 44%,#18221e 0,#0b1111 35%,#060809 75%);overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#fff 0.6px,transparent .8px);background-size:47px 47px;mask-image:linear-gradient(transparent,#000 20%,#000 80%,transparent)}
+header{display:flex;align-items:center;justify-content:space-between;padding:26px 5vw;position:relative;z-index:2}
+.brand{font:600 17px Cinzel,serif;letter-spacing:.24em;color:#f8d6a7}.brand span{color:var(--green)}
+.status{font-size:11px;letter-spacing:.18em;color:#9ca7a4;text-transform:uppercase}
+main{width:min(1100px,94vw);margin:12px auto 60px;display:grid;grid-template-columns:1fr 310px;gap:48px;align-items:center}
+.stage{text-align:center;position:relative;min-height:650px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.eyebrow{font-size:11px;letter-spacing:.32em;color:#a9b6ae;text-transform:uppercase;margin-bottom:14px}
+h1{font:500 clamp(27px,4vw,42px) Cinzel,serif;letter-spacing:.09em;margin:0 0 4px}
+.subtitle{color:#a6ada7;font-size:13px;letter-spacing:.04em}
+
+/* Portal is invisible when timer is stopped */
+#portalCanvas {
+    opacity: 0;
+    transition: opacity 0.5s ease;
+}
+
+/* Portal activates when timer is running */
+.portal-wrap.active #portalCanvas {
+    opacity: 1;
+}
+
+
+/* PORTAL CONTAINER */
+/* PORTAL CONTAINER */
+.portal-wrap {
+    position: relative;
+    width: min(490px, 85vw);
+    aspect-ratio: 1 / 1;
+    margin: 20px auto;
+    display: grid;
+    place-items: center;
+}
+
+/* ANIMATED PORTAL CANVAS */
+#portalCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2;
+    pointer-events: none;
+}
+
+/* TIMER */
+.clock {
+    position: relative;
+    z-index: 3;
+
+    width: 38%;
+    aspect-ratio: 1;
+
+    border-radius: 50%;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    background: radial-gradient(
+        circle,
+        #17251e 0%,
+        #0b100e 75%
+    );
+
+    border: 1px solid rgba(255, 178, 91, 0.6);
+
+    box-shadow:
+        0 0 20px rgba(255, 142, 50, 0.25),
+        0 0 45px rgba(255, 142, 50, 0.15),
+        inset 0 0 25px rgba(83, 220, 139, 0.12);
+}
+
+/* TIMER NUMBERS */
+.time {
+    font-family: Cinzel, serif;
+    font-size: clamp(28px, 6vw, 55px);
+    color: #fff0d5;
+
+    text-shadow:
+        0 0 12px rgba(255, 178, 91, 0.8);
+
+    font-variant-numeric: tabular-nums;
+}
+
+/* TIMER LABEL */
+.phase {
+    margin-top: 7px;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #80e6a6;
+}
+
+/* PORTAL ENERGY */
+@keyframes portalGlow {
+    0%, 100% {
+        filter: brightness(0.95) saturate(1);
+    }
+
+    50% {
+        filter: brightness(1.2) saturate(1.25);
+    }
+}
+
+
+.time{font:500 clamp(38px,6vw,61px) Cinzel,serif;letter-spacing:.04em;color:#f5e7ce;text-shadow:0 0 20px #b5f2c27a;font-variant-numeric:tabular-nums}
+.phase{margin-top:8px;font-size:10px;letter-spacing:.26em;text-transform:uppercase;color:var(--green)}
+.stone{position:absolute;z-index:4;top:7%;left:50%;transform:translateX(-50%);width:40px;height:52px;border:1px solid #8be6ad9c;border-radius:48% 48% 55% 55%;background:linear-gradient(145deg,#c6ffd5,#3dbb75 38%,#12683f 70%,#071b12);box-shadow:0 0 16px #63e99b,0 0 44px #49dd8b8a;clip-path:polygon(50% 0,91% 23%,83% 78%,50% 100%,17% 78%,9% 23%);animation:stoneGlow 3s ease-in-out infinite}
+.controls{display:flex;gap:12px;align-items:center;justify-content:center;margin-top:2px;position:relative;z-index:4}
+button{font:600 12px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;border:1px solid #d9944b75;color:#f9dfbd;background:#24180f;padding:14px 22px;border-radius:4px;cursor:pointer;transition:.2s}
+button:hover{background:#3b2414;box-shadow:0 0 22px #f28e3a40;transform:translateY(-1px)}
+button.primary{background:linear-gradient(135deg,#e68a38,#a84e20);border-color:#ffc47c;color:#1a1009;min-width:130px}
+button.primary:hover{background:linear-gradient(135deg,#ffb45d,#c9652a)}
+button:focus-visible{outline:2px solid var(--green);outline-offset:4px}
+.side{border-left:1px solid #d69b5b35;padding-left:30px}
+.panel-title{font:500 15px Cinzel,serif;letter-spacing:.13em;color:#f3d2a3;margin:0 0 18px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:27px}
+.mode{padding:11px 8px;font-size:10px;letter-spacing:.08em;background:#111817;border-color:#58685d;color:#b8c2ba}
+.mode.active{border-color:#e69a50;color:#ffd39b;background:#302014;box-shadow:inset 0 0 14px #f0903422}
+.statbox{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid #a3b4a21c;color:#aab4ad;font-size:12px}
+.statbox strong{color:#f4e6d2;font-weight:500;font-variant-numeric:tabular-nums}
+.progress-label{display:flex;justify-content:space-between;color:#aab4ad;font-size:11px;margin:23px 0 9px}
+.progress{height:4px;background:#27312c;border-radius:8px;overflow:hidden}
+.progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,#54c985,#f3a24f);transition:width .3s}
+.quote{margin-top:34px;color:#84928a;font:italic 13px Cinzel,serif;line-height:1.7}
+.settings{margin-top:24px;display:flex;gap:10px;align-items:center;color:#9eaaa2;font-size:11px}
+.settings input{width:55px;background:#101715;border:1px solid #526259;color:#f5dfbf;padding:7px;border-radius:4px}
+.customize{border:1px solid #d69b5b35;background:linear-gradient(145deg,#151b18bd,#101412a6);padding:16px;border-radius:6px;margin:0 0 27px}
+.customize .panel-title{font-size:12px;margin:0 0 12px}
+.duration-row{display:grid;grid-template-columns:1fr 64px 26px;align-items:center;gap:8px;padding:6px 0;color:#aab4ad;font-size:11px}
+.duration-row input{width:64px;background:#0b100e;border:1px solid #59685e;color:#f5dfbf;padding:7px;border-radius:4px;font:12px Inter,sans-serif}
+.duration-row input:focus{outline:1px solid #70d99a}
+.duration-row span{color:#7e8c83}
+.apply-button{width:100%;margin-top:10px;padding:11px;background:#1a2a21;border-color:#68bd87;color:#baf0cb;font-size:10px}
+.custom-message{min-height:14px;margin-top:8px;color:#81948a;font-size:10px;line-height:1.4}
+footer{text-align:center;color:#68756e;font-size:10px;letter-spacing:.14em;padding:0 20px 24px}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes spinReverse{to{transform:rotate(-360deg)}}@keyframes pulse{0%,100%{transform:scale(1);opacity:.7}50%{transform:scale(1.035);opacity:1}}@keyframes stoneGlow{0%,100%{filter:brightness(.9)}50%{filter:brightness(1.35)}}body.break .ring.outer{border-color:#72dca5;box-shadow:0 0 14px #55e89a,0 0 36px #55e89a55}body.break .clock{border-color:#70e5a0}body.break .phase{color:#f5bf77}
+@media(max-width:800px){main{grid-template-columns:1fr;gap:18px;margin-top:0}.stage{min-height:590px}.side{border-left:0;border-top:1px solid #d69b5b35;padding:25px 5px 0;max-width:490px;width:100%;margin:auto}.portal-wrap{width:min(450px,88vw)}header{padding:20px 5vw}}
+@media(max-width:430px){.stage{min-height:510px}.controls{gap:7px}.controls button{padding:12px 14px}.portal-wrap{margin:15px auto 5px}.brand{font-size:14px}}
+</style>
+</head>
+<body>
+<header><div class="brand">TIME<span>KEEPER</span></div><div class="status">A Sanctum of Focus · Est. 177A</div></header>
+<main>
+<section class="stage">
+  <div class="eyebrow">Harness the flow of time</div>
+  <h1>THE TIME STONE</h1><div class="subtitle">One moment. One intention. Infinite possibility.</div>
+  <div class="portal-wrap">
+
+    <!-- Animated magical portal -->
+    <canvas id="portalCanvas"></canvas>
+
+    <!-- Pomodoro timer -->
+    <div class="clock">
+        <div class="time" id="time">25:00</div>
+        <div class="phase" id="phase">Focus session</div>
+    </div>
+
+</div>
+
+</div>
+  <div class="controls"><button id="reset">Reset</button><button class="primary" id="start">Begin</button><button id="skip">Skip</button></div>
+</section>
+<aside class="side">
+  <h2 class="panel-title">Choose your timeline</h2>
+  <div class="modes" id="modes">
+    <button class="mode active" data-mode="focus">Focus · 25m</button>
+    <button class="mode" data-mode="short">Short rest · 5m</button>
+    <button class="mode" data-mode="long">Long rest · 15m</button>
+  </div>
+  <div class="customize">
+    <h3 class="panel-title">Bend the flow of time</h3>
+    <div class="duration-row"><label for="focusMinutes">Focus</label><input id="focusMinutes" type="number" min="1" max="180" value="25"><span>min</span></div>
+    <div class="duration-row"><label for="shortMinutes">Short rest</label><input id="shortMinutes" type="number" min="1" max="60" value="5"><span>min</span></div>
+    <div class="duration-row"><label for="longMinutes">Long rest</label><input id="longMinutes" type="number" min="1" max="120" value="15"><span>min</span></div>
+    <button id="applyDurations" class="apply-button">Apply periods</button>
+    <div id="customMessage" class="custom-message" aria-live="polite">Your timeline is set to the classic rhythm.</div>
+  </div>
+  <h2 class="panel-title">Chronicle</h2>
+  <div class="statbox"><span>Completed focus sessions</span><strong id="sessions">0</strong></div>
+  <div class="statbox"><span>Current timeline</span><strong id="timeline">01</strong></div>
+  <div class="progress-label"><span>Daily focus journey</span><span id="progressText">0 / 4</span></div>
+  <div class="progress"><span id="progressBar"></span></div>
+  <div class="settings"><label for="goal">Daily goal</label><input id="goal" type="number" min="1" max="12" value="4"><span>sessions</span></div>
+  <p class="quote">“We never lose our demons, Mordo. We only learn to live above them.”</p>
+</aside>
+</main>
+<footer>TIMEKEEPER · PROTECT YOUR TIME. MASTER YOUR MOMENT.</footer>
+<script>
+const defaultMinutes={focus:25,short:5,long:15};
+let savedMinutes={...defaultMinutes};
+try{const stored=JSON.parse(localStorage.getItem("timekeeperPeriods"));if(stored)savedMinutes={...savedMinutes,...stored}}catch(e){}
+const durations={focus:savedMinutes.focus*60,short:savedMinutes.short*60,long:savedMinutes.long*60};
+const labels={focus:"Focus session",short:"Short restoration",long:"Long restoration"};
+let mode="focus",remaining=durations.focus,running=false,interval=null,completed=0;
+const $=id=>document.getElementById(id);
+function render(){
+ const m=Math.floor(remaining/60),s=remaining%60;
+ $("time").textContent=String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
+ $("phase").textContent=labels[mode];
+ $("start").textContent=running?"Pause":"Begin";
+ $("sessions").textContent=completed;
+ $("timeline").textContent=String(Math.floor(completed/4)+1).padStart(2,"0");
+ const goal=Math.max(1,Math.min(12,Number($("goal").value)||4));
+ $("progressText").textContent=`${Math.min(completed,goal)} / ${goal}`;
+ $("progressBar").style.width=Math.min(100,completed/goal*100)+"%";
+ document.body.classList.toggle("break",mode!=="focus");
+ document.title=`${$("time").textContent} · ${mode==="focus"?"Focus":"Rest"} — TIMEKEEPER`;
+}
+function stop(){running=false;clearInterval(interval);interval=null;render()}
+function start() {
+    if (running) {
+        stop();
+        return;
+    }
+
+    if (remaining <= 0) {
+        remaining = durations[mode];
+    }
+
+    running = true;
+
+    document.querySelector(".portal-wrap")
+        .classList.add("active");
+
+    render();
+
+    interval = setInterval(() => {
+        remaining--;
+
+        if (remaining <= 0) {
+            remaining = 0;
+            stop();
+
+            if (mode === "focus") {
+                completed++;
+            }
+
+            beep();
+            render();
+        } else {
+            render();
+        }
+
+    }, 1000);
+}
+function stop() {
+    running = false;
+
+    clearInterval(interval);
+    interval = null;
+
+    document.querySelector(".portal-wrap")
+        .classList.remove("active");
+
+    render();
+}
+function syncDurationInputs(){
+ $("focusMinutes").value=savedMinutes.focus;
+ $("shortMinutes").value=savedMinutes.short;
+ $("longMinutes").value=savedMinutes.long;
+ document.querySelector('[data-mode="focus"]').textContent=`Focus · ${savedMinutes.focus}m`;
+ document.querySelector('[data-mode="short"]').textContent=`Short rest · ${savedMinutes.short}m`;
+ document.querySelector('[data-mode="long"]').textContent=`Long rest · ${savedMinutes.long}m`;
+}
+$("applyDurations").addEventListener("click",()=>{
+ const next={focus:Number($("focusMinutes").value),short:Number($("shortMinutes").value),long:Number($("longMinutes").value)};
+ const limits={focus:180,short:60,long:120};
+ for(const key of Object.keys(next)){
+  if(!Number.isInteger(next[key])||next[key]<1||next[key]>limits[key]){
+   $("customMessage").textContent="Choose whole minutes within the allowed range for each period.";
+   return;
+  }
+ }
+ savedMinutes=next;
+ for(const key of Object.keys(next))durations[key]=next[key]*60;
+ try{localStorage.setItem("timekeeperPeriods",JSON.stringify(savedMinutes))}catch(e){}
+ if(!running)remaining=durations[mode];
+ syncDurationInputs();
+ $("customMessage").textContent="Timeline updated. Your custom periods are saved in this browser.";
+ render();
+});
+function beep(){try{const c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=660;g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(.12,c.currentTime+.04);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.65);o.start();o.stop(c.currentTime+.7)}catch(e){}}
+$("start").addEventListener("click",start);
+$("reset").addEventListener("click",()=>{stop();remaining=durations[mode];render()});
+$("skip").addEventListener("click",()=>{stop();if(mode==="focus"){completed++;setMode("short")}else setMode("focus")});
+document.querySelectorAll(".mode").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.mode)));
+$("goal").addEventListener("change",render);
+syncDurationInputs();
+render();
+
+
+// ========================================
+// DOCTOR STRANGE - ANIMATED SLING RING
+// ========================================
+
+const canvas = document.getElementById("portalCanvas");
+const ctx = canvas.getContext("2d");
+
+let width, height;
+let centerX, centerY;
+let radius;
+let particles = [];
+
+const PARTICLE_COUNT = 650;
+
+function resizePortal() {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    width = rect.width;
+    height = rect.height;
+
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    centerX = width / 2;
+    centerY = height / 2;
+
+    radius = width * 0.34;
+
+    particles = [];
+
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+        particles.push(createParticle(true));
+    }
+}
+
+function createParticle(randomStart = false) {
+    return {
+        angle: Math.random() * Math.PI * 2,
+
+        radius: radius + (Math.random() - 0.5) * width * 0.12,
+
+        speed: 0.006 + Math.random() * 0.012,
+
+        size: 0.7 + Math.random() * 2.5,
+
+        length: 0 + Math.random() * 3,
+
+        life: randomStart ? Math.random() : 0,
+
+        drift: (Math.random() - 0.5) * 0.35
+    };
+}
+
+function drawPortal() {
+    ctx.clearRect(0, 0, width, height);
+
+    // Dark, subtle magical glow behind the sparks
+    const glow = ctx.createRadialGradient(
+        centerX, centerY, radius * 0.65,
+        centerX, centerY, radius * 1.5
+    );
+
+    glow.addColorStop(0, "rgba(255, 105, 20, 0)");
+    glow.addColorStop(0.55, "rgba(255, 110, 25, 0.06)");
+    glow.addColorStop(1, "rgba(255, 110, 25, 0)");
+
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, width, height);
+
+    // Subtle rotating magical energy arcs
+    for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+
+        ctx.arc(
+            centerX,
+            centerY,
+            radius + i * 5,
+            animationTime * (0.15 + i * 0.04),
+            animationTime * (0.15 + i * 0.04) + Math.PI * 1.65
+        );
+
+        ctx.strokeStyle = `rgba(255, 165, 65, ${0.12 - i * 0.025})`;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+    }
+
+    // Draw individual swirling sparks
+    particles.forEach((p) => {
+        p.angle += p.speed;
+        p.life += 0.003;
+
+        p.radius += p.drift * 0.08;
+
+        if (p.life > 1 || p.radius < radius * 0.78 || p.radius > radius * 1.24) {
+            Object.assign(p, createParticle());
+        }
+
+        const x = centerX + Math.cos(p.angle) * p.radius;
+        const y = centerY + Math.sin(p.angle) * p.radius;
+
+        // Tangential movement creates the circular spark trails
+        const tailAngle = p.angle - 0.045;
+
+        const tailX = centerX + Math.cos(tailAngle) * (p.radius - p.length);
+        const tailY = centerY + Math.sin(tailAngle) * (p.radius - p.length);
+
+        const alpha = 0.35 + Math.random() * 0.65;
+
+        ctx.beginPath();
+        ctx.moveTo(tailX, tailY);
+        ctx.lineTo(x, y);
+
+        ctx.strokeStyle = `rgba(255, ${145 + Math.random() * 100}, 65, ${alpha})`;
+        ctx.lineWidth = p.size;
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = "#ff9b35";
+        ctx.stroke();
+
+        // Bright spark head
+        ctx.beginPath();
+        ctx.arc(x, y, p.size * 0.8, 0, Math.PI * 2);
+
+        ctx.fillStyle = `rgba(255, 235, 175, ${alpha})`;
+        ctx.fill();
+    });
+
+    ctx.shadowBlur = 0;
+}
+
+let animationTime = 0;
+
+function animatePortal() {
+    animationTime += 0.016;
+
+    drawPortal();
+
+    requestAnimationFrame(animatePortal);
+}
+
+// Initialize
+window.addEventListener("resize", resizePortal);
+
+resizePortal();
+animatePortal();
+
+resizePortal();
+animatePortal();
+
+</script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js")
+      .then(() => console.log("TIMEKEEPER offline mode ready!"))
+      .catch((error) => console.error("Service worker error:", error));
+  });
+}
+</script>
+
+</body>
+</html>
